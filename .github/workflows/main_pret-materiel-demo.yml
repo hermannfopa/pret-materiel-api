@@ -71,3 +71,12 @@ jobs:
           slot-name: 'Production'
           package: .
           
+
+      - name: Vérifier la démo
+        shell: bash
+        env:
+          URL: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
+        run: |
+          jeton=$(curl -sS --fail --retry 8 --retry-delay 10 --retry-all-errors -X POST -H "Content-Length: 0" "$URL/api/demo/jeton" | jq -r .jeton)
+          curl -sS --fail -o /dev/null "$URL/"
+          curl -sS --fail -H "Authorization: Bearer $jeton" "$URL/api/prets"
