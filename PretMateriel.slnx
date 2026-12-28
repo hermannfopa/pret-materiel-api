@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PretMateriel.Api/PretMateriel.Api.csproj" />
+    <Project Path="src/PretMateriel.Domaine/PretMateriel.Domaine.csproj" />
+    <Project Path="src/PretMateriel.Infrastructure/PretMateriel.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PretMateriel.Tests/PretMateriel.Tests.csproj" />
+  </Folder>
+</Solution>
