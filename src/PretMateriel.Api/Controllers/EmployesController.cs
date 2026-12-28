@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PretMateriel.Api.Contrats;
+using PretMateriel.Api.Demo;
 using PretMateriel.Domaine;
 using PretMateriel.Infrastructure;
 
@@ -17,6 +18,7 @@ public class EmployesController(PretMaterielContext db) : ControllerBase
         await db.Employes.OrderBy(e => e.Nom).Select(e => new EmployeDto(e.Id, e.Nom, e.Courriel)).ToListAsync(ct);
 
     [HttpPost]
+    [InterditEnDemo]
     public async Task<ActionResult<EmployeDto>> Creer(CreerEmploye demande, CancellationToken ct)
     {
         var employe = new Employe(demande.Nom, demande.Courriel);

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Démo : prêt de matériel</title>
+<meta name="description" content="Démonstration d'une API ASP.NET Core de prêt de matériel, avec des données fictives.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1f24);--ink:light-dark(#10282d,#e8f3f3);--soft:light-dark(#46606a,#a9c3c6);--line:light-dark(#cfdcdd,#2a474d);--box:light-dark(#dff1ef,#12353d);--red:light-dark(#b3301a,#ff8468);--btn:light-dark(#0f5c66,#2b7a83)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+.w{padding-inline:max(16px,calc((100vw - 1080px)/2))}
+header{background:#0f5c66;color:#fff;padding-block:28px}h1{margin:0 0 8px;font-size:clamp(28px,5vw,40px);line-height:1.1}header p{margin:0;max-width:68ch}
+header nav{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:12px}a{color:inherit;text-underline-offset:4px}header nav a{padding:8px 0;font-weight:600}
+main{padding-block:28px 48px;display:grid;gap:36px}h2{margin:0 0 12px;font-size:26px}
+form{display:grid;grid-template-columns:2fr 2fr 1fr auto;gap:12px;align-items:end;background:var(--box);padding:18px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}select,input,button{font:inherit;min-height:46px;padding:8px 12px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);width:100%}
+button{background:var(--btn);color:#fff;border:0;font-weight:650;cursor:pointer;padding-inline:20px}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:2fr 2fr 1.4fr 170px;gap:4px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line);min-height:66px}
+.late{color:var(--red);font-weight:650}.soft{color:var(--soft)}
+#log{border:1px solid var(--line);padding:14px 18px;min-height:96px;overflow-wrap:anywhere}#log p{margin:0}#log b{font-variant-numeric:tabular-nums}
+@media(max-width:700px){form,li{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="w"><h1>Prêt de matériel</h1>
+<p>Démo d’une API ASP.NET Core. Les données sont fictives, partagées entre les visiteurs et remises à neuf toutes les heures.</p>
+<nav><a href="/swagger">Documentation Swagger</a><a href="https://github.com/hermannfopa/pret-materiel-api">Code source</a><a href="https://hermannfopa.github.io/">Portfolio</a></nav></header>
+<main class="w">
+<section><h2>Prêter un équipement</h2>
+<form id="f"><label>Équipement<select id="equipement" required></select></label><label>Employé<select id="employe" required></select></label><label>Retour prévu<input id="retour" type="date" required></label><button>Prêter</button></form>
+<p class="soft">Essayez de prêter un équipement déjà sorti, ou de dépasser 30 jours : l’API refuse et explique pourquoi.</p></section>
+<section><h2>Dernière réponse de l’API</h2><div id="log" role="status" aria-live="polite"><p class="soft">Chargement…</p></div></section>
+<section><h2>Prêts en cours</h2><ul id="prets"></ul></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const jour=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
+let jeton="";
+const el=(t,texte,classe)=>{const e=document.createElement(t);e.textContent=texte;if(classe)e.className=classe;return e};
+const journal=(titre,texte,erreur)=>{const p=el("p","");p.append(el("b",titre,erreur?"late":""));$("log").replaceChildren(p,el("p",texte))};
+async function api(chemin,methode="GET",corps,reprise=true){
+  const r=await fetch("/api/"+chemin,{method:methode,headers:{...(jeton&&{Authorization:"Bearer "+jeton}),...(corps&&{"Content-Type":"application/json"})},body:corps&&JSON.stringify(corps)});
+  if(r.status===401&&reprise){await connecter();return api(chemin,methode,corps,false)}
+  const texte=await r.text();let donnees=null;try{donnees=JSON.parse(texte)}catch{}
+  return {ok:r.ok,code:r.status,donnees};
+}
+async function connecter(){const r=await api("demo/jeton","POST",undefined,false);if(!r.ok)throw r;jeton=r.donnees.jeton}
+const raison=r=>r.code===429?"Trop de requêtes : attendez une minute.":r.donnees?.detail||(r.donnees?.errors&&Object.values(r.donnees.errors).flat().join(" "))||r.donnees?.title||"La requête a échoué.";
+async function charger(){
+  const [q,m,p]=await Promise.all([api("equipements"),api("employes"),api("prets")]);
+  const echec=[q,m,p].find(r=>!r.ok);if(echec)throw echec;
+  const choix=$("equipement").value,qui=$("employe").value;
+  $("equipement").replaceChildren(...q.donnees.map(e=>new Option(e.nom+(e.disponible?"":" (déjà prêté)"),e.id)));
+  $("employe").replaceChildren(...m.donnees.map(e=>new Option(e.nom,e.id)));
+  if([...$("equipement").options].some(o=>o.value===choix))$("equipement").value=choix;
+  if([...$("employe").options].some(o=>o.value===qui))$("employe").value=qui;
+  const actifs=p.donnees.filter(x=>!x.dateRetour);
+  $("prets").replaceChildren(...(actifs.length?actifs.map(x=>{const li=el("li",""),b=el("button","Retourner");b.type="button";b.setAttribute("aria-label","Retourner : "+x.equipement);b.onclick=()=>agir(b,`prets/${x.id}/retour`,undefined,d=>`${d.equipement} est de nouveau disponible.`);
+    li.append(el("strong",x.equipement),el("span",x.employe),el("span",(x.enRetard?"En retard, prévu le ":"Prévu le ")+x.dateRetourPrevue,x.enRetard?"late":""),b);return li}):[el("li","Aucun prêt en cours.")]));
+}
+async function agir(bouton,chemin,corps,succes){
+  bouton.disabled=true;
+  try{const r=await api(chemin,"POST",corps);await charger();journal(`POST /api/${chemin} : ${r.code}`,r.ok?succes(r.donnees):raison(r),!r.ok)}
+  catch(e){journal("Erreur",e.code?raison(e):"Le serveur ne répond pas. Réessayez dans un moment.",true)}
+  bouton.disabled=false;
+}
+$("f").onsubmit=e=>{e.preventDefault();agir(e.submitter||$("f").querySelector("button"),"prets",{equipementId:+$("equipement").value,employeId:+$("employe").value,dateRetourPrevue:$("retour").value},d=>`${d.equipement} est prêté à ${d.employe} jusqu’au ${d.dateRetourPrevue}.`)};
+$("retour").value=jour(7);
+connecter().then(charger).then(()=>journal("GET /api/prets : 200","Démo prête. Prêtez ou retournez un équipement.")).catch(e=>journal("Erreur",e.code?raison(e):"Le serveur ne répond pas. Rechargez la page.",true));
+}
+</script>
+</body>
+</html>

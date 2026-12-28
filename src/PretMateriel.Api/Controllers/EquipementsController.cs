@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PretMateriel.Api.Contrats;
+using PretMateriel.Api.Demo;
 using PretMateriel.Domaine;
 using PretMateriel.Infrastructure;
 
@@ -20,6 +21,7 @@ public class EquipementsController(PretMaterielContext db) : ControllerBase
         await Projeter(db.Equipements.Where(e => e.Id == id)).SingleOrDefaultAsync(ct) is { } dto ? dto : NotFound();
 
     [HttpPost]
+    [InterditEnDemo]
     [Authorize(Roles = Roles.Gestionnaire)]
     public async Task<ActionResult<EquipementDto>> Creer(CreerEquipement demande, CancellationToken ct)
     {

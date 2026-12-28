@@ -7,7 +7,7 @@ Projet personnel de démonstration, avec des données fictives, réalisé avec l
 
 ## Technologies
 
-C#, .NET 10, ASP.NET Core Web API, Entity Framework Core, SQL Server, JWT, Swagger, xUnit, GitHub Actions.
+C#, .NET 10, ASP.NET Core Web API, Entity Framework Core, SQL Server, SQLite (démo et tests), JWT, Swagger, xUnit, GitHub Actions.
 
 ## Règles métier
 
@@ -49,6 +49,18 @@ dotnet run --project src/PretMateriel.Api --launch-profile https
 ```
 
 Ouvrir ensuite `https://localhost:7155/swagger`, cliquer sur **Authorize** et coller le jeton.
+
+## Démo en ligne
+
+Avec `Demo__Active=true`, l'application affiche une page d'essai à la racine. Ce mode, prévu pour l'hébergement gratuit d'Azure App Service, diffère de l'exécution normale :
+
+- les données fictives sont dans une base SQLite temporaire, remise à neuf toutes les heures;
+- un jeton d'essai de 30 minutes est fourni sans compte, signé par une clé aléatoire gardée en mémoire;
+- l'ajout d'équipements et d'employés est bloqué, et le nombre de requêtes par minute est limité.
+
+```bash
+Demo__Active=true dotnet run --project src/PretMateriel.Api --launch-profile http
+```
 
 ## Tests
 
