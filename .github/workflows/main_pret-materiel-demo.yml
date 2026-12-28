@@ -23,11 +23,11 @@ jobs:
         with:
           dotnet-version: '10.x'
 
-      - name: Build with dotnet
-        run: dotnet build --configuration Release
+      - name: Test
+        run: dotnet test -c Release
 
       - name: dotnet publish
-        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+        run: dotnet publish src/PretMateriel.Api -c Release -o "${{env.DOTNET_ROOT}}/myapp"
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -54,6 +54,12 @@ jobs:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_4FDDD886E83646F686B265B4F9CCEBC8 }}
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_36F6690E44584D36BC2DA8B924EC71E6 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_63B3595D2B98401FA49A648FB86CFFC6 }}
+
+      - name: Activer le mode démo
+        shell: bash
+        run: |
+          az webapp config appsettings set -g demo-pret-materiel -n pret-materiel-demo --settings Demo__Active=true -o none
+          echo "https://$(az webapp show -g demo-pret-materiel -n pret-materiel-demo --query defaultHostName -o tsv)"
 
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
