@@ -52,6 +52,8 @@ Ouvrir ensuite `https://localhost:7155/swagger`, cliquer sur **Authorize** et co
 
 ## Démo en ligne
 
+**[Essayer la démo](https://pret-materiel-demo-bdhchpa5cefxame8.canadaeast-01.azurewebsites.net/)** (hébergée sur le plan gratuit d'Azure, donc parfois lente au premier chargement)
+
 Avec `Demo__Active=true`, l'application affiche une page d'essai à la racine. Ce mode, prévu pour l'hébergement gratuit d'Azure App Service, diffère de l'exécution normale :
 
 - les données fictives sont dans une base SQLite temporaire, remise à neuf toutes les heures;
