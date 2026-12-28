@@ -27,7 +27,7 @@ jobs:
         run: dotnet test -c Release
 
       - name: dotnet publish
-        run: dotnet publish src/PretMateriel.Api -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+        run: dotnet publish src/PretMateriel.Api -c Release -p:UseAppHost=false -o "${{env.DOTNET_ROOT}}/myapp"
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -55,11 +55,13 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_36F6690E44584D36BC2DA8B924EC71E6 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_63B3595D2B98401FA49A648FB86CFFC6 }}
 
-      - name: Activer le mode démo
+      # Le plan gratuit F1 exige un processus 32 bits et n'offre pas « Always On ».
+      - name: Configurer l'application pour la démo
         shell: bash
         run: |
+          az webapp config set -g demo-pret-materiel -n pret-materiel-demo --always-on false --use-32bit-worker-process true -o none
           az webapp config appsettings set -g demo-pret-materiel -n pret-materiel-demo --settings Demo__Active=true -o none
-          echo "https://$(az webapp show -g demo-pret-materiel -n pret-materiel-demo --query defaultHostName -o tsv)"
+          az webapp show -g demo-pret-materiel -n pret-materiel-demo --query "{adresse:defaultHostName, plan:sku, etat:state}" -o table
 
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
